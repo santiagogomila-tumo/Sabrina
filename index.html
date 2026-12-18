@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffc877">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Hungrity">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23ffc877'/%3E%3Crect x='14' y='18' width='72' height='64' rx='14' fill='%239eab88' stroke='%231f2918' stroke-width='5'/%3E%3Ccircle cx='38' cy='50' r='8' fill='%231f2918'/%3E%3Ccircle cx='62' cy='50' r='8' fill='%231f2918'/%3E%3Cpath d='M38 66 Q50 74 62 66' fill='none' stroke='%231f2918' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>Hungrity - Tamagotchi Minecraft</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background: radial-gradient(circle, #eef4fc 0%, #d3e0f0 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding:
+                max(16px, env(safe-area-inset-top))
+                max(8px, env(safe-area-inset-right))
+                max(18px, env(safe-area-inset-bottom))
+                max(8px, env(safe-area-inset-left));
+            overscroll-behavior-y: contain;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Botón flotante para silenciar/activar sonido */
+        .btn-sonido {
+            position: fixed;
+            top: max(12px, env(safe-area-inset-top));
+            right: max(12px, env(safe-area-inset-right));
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid #d5dce4;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+            font-size: 18px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 20;
+            padding: 0;
+        }
+
+        .btn-sonido:active {
+            transform: scale(0.92);
+        }
+
+        /* Contenedor para que la argolla superior nunca se recorte */
+        .shell-wrap {
+            position: relative;
+            z-index: 0;
+            width: 100%;
+            max-width: 400px;
+            padding-top: 26px;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Ocultamos los radio buttons que guardan el estado */
+        input[name="estado"] {
+            display: none;
+        }
+
+        /* --- ICONO DE ESMERALDA MINECRAFT --- */
+        .ico-esmeralda {
+            width: 13px;
+            height: 13px;
+            vertical-align: -2px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        /* --- CARCASA DEL TAMAGOTCHI (#ffc877) --- */
+        .tamagotchi-shell {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            min-height: 534px;
+            background-color: #ffc877;
+            border-radius: 48% 48% 46% 46% / 38% 38% 36% 36%;
+            box-shadow:
+                inset -12px -16px 24px rgba(173, 112, 24, 0.32),
+                inset 12px 14px 24px rgba(255, 255, 255, 0.65),
+                0 22px 35px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 44px 0 50px;
+        }
+
+        /* Argolla metálica superior */
+        .tamagotchi-shell::before {
+            content: "";
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 34px;
+            height: 34px;
+            border: 5px solid #cfd8dc;
+            border-radius: 50%;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2), inset 0 2px 3px rgba(0, 0, 0, 0.2);
+            z-index: -1;
+        }
+
+        /* Enganche plástico de la carcasa */
+        .tamagotchi-shell::after {
+            content: "";
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 12px;
+            background-color: #ffc877;
+            border-radius: 6px;
+            box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.6);
+        }
+
+        .brand-logo {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 900;
+            font-size: clamp(13px, 4vw, 15px);
+            letter-spacing: 2px;
+            color: #ffffff;
+            text-shadow: 1px 2px 0px #b5761b;
+            margin: 0 0 10px;
+        }
+
+        /* --- BORDE (#ffffff) Y PANTALLA LCD --- */
+        .screen-bezel {
+            width: 72%;
+            max-width: 278px;
+            background-color: #ffffff;
+            padding: 8px;
+            border-radius: 24px;
+            box-shadow:
+                0 4px 0 #d5dce4,
+                inset 0 2px 4px rgba(255, 255, 255, 0.9);
+            margin-bottom: 14px;
+        }
+
+        .lcd-screen {
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
+            background-color: #9eab88;
+            background-image:
+                linear-gradient(rgba(31, 41, 24, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(31, 41, 24, 0.05) 1px, transparent 1px);
+            background-size: 4px 4px;
+            border: 3px solid #5c664e;
+            border-radius: 15px;
+            padding: 10px 9px 10px;
+            min-height: 292px;
+            display: flex;
+            flex-direction: column;
+            text-align: center;
+            box-shadow:
+                inset 3px 4px 8px rgba(0, 0, 0, 0.35),
+                inset -2px -2px 5px rgba(255, 255, 255, 0.25);
+        }
+
+        .lcd-screen.explosion {
+            animation: temblor-tnt 0.32s steps(2, end);
+        }
+
+        @keyframes temblor-tnt {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-4px, 2px); }
+            50% { transform: translate(4px, -2px); }
+            75% { transform: translate(-3px, -1px); }
+        }
+
+        .lcd-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed rgba(31, 41, 24, 0.35);
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+            gap: 6px;
+        }
+
+        h1 {
+            color: #1f2918;
+            margin: 0;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+        }
+
+        #contador-esmeraldas {
+            font-size: 11px;
+            font-weight: bold;
+            color: #1f2918;
+            background: rgba(31, 41, 24, 0.12);
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        /* Vistas ocupan el resto del alto para evitar saltos de pantalla */
+        .vista-panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* --- VISTA 1: PRINCIPAL (HUNGRITY + BARRAS) --- */
+        #emoji-mascota {
+            position: relative;
+            width: 138px;
+            height: 124px;
+            margin: 2px auto 6px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-shrink: 0;
+            filter: drop-shadow(2px 3px 0px rgba(31, 41, 24, 0.25));
+            animation: salto-lcd 1.4s steps(2, end) infinite;
+            transition: transform 0.3s ease;
+        }
+
+        #emoji-mascota img,
+        #emoji-mascota svg {
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        #emoji-mascota.desmayado {
+            animation: none;
+            transform: rotate(90deg) scale(0.8);
+            filter: grayscale(40%) opacity(0.8);
+        }
+
+        #emoji-mascota.desmayado::after {
+            content: "💫";
+            position: absolute;
+            top: -4px;
+            right: -6px;
+            font-size: 20px;
+            transform: rotate(-90deg);
+        }
+
+        @keyframes salto-lcd {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        .status-section {
+            text-align: left;
+        }
+
+        .status-row {
+            margin-bottom: 5px;
+        }
+
+        .status-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .status-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .status-label,
+        .status-pct {
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 1.1;
+            color: #1f2918;
+            text-transform: uppercase;
+        }
+
+        .bar-background {
+            background-color: rgba(31, 41, 24, 0.14);
+            border: 2px solid #1f2918;
+            border-radius: 4px;
+            height: 12px;
+            width: 100%;
+            padding: 1px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.35s steps(6, end);
+            background-image: repeating-linear-gradient(
+                90deg,
+                #1f2918 0px,
+                #1f2918 8px,
+                transparent 8px,
+                transparent 10px
+            );
+        }
+
+        /* --- LÓGICA DE BARRAS SEGÚN EL ESTADO --- */
+        #st-c40-e40:checked ~ .screen-bezel #barra-comida,
+        #st-c40-e100:checked ~ .screen-bezel #barra-comida {
+            width: 40%;
+        }
+
+        #st-c40-e40:checked ~ .screen-bezel #barra-energia,
+        #st-c100-e40:checked ~ .screen-bezel #barra-energia {
+            width: 40%;
+        }
+
+        /* --- BLOQUES ESTILO MINECRAFT EN PANTALLA --- */
+        .mc-block {
+            background-color: #84936e;
+            border: 2px solid #1f2918;
+            box-shadow:
+                inset 2px 2px 0 rgba(255, 255, 255, 0.22),
+                inset -2px -2px 0 rgba(31, 41, 24, 0.35);
+            border-radius: 4px;
+            touch-action: manipulation;
+        }
+
+        /* --- VISTA 2: TRADEO DE COMIDA CON ALDEANO --- */
+        #vista-comida {
+            display: none;
+            padding-top: 2px;
+        }
+
+        .comida-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .btn-comida-item {
+            width: 100%;
+            min-height: 78px;
+            padding: 6px 3px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            color: #1f2918;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s steps(2, end), background-color 0.1s;
+        }
+
+        .btn-comida-item:active {
+            transform: scale(0.95);
+        }
+
+        .btn-comida-item.sin-saldo {
+            opacity: 0.55;
+        }
+
+        .comida-top {
+            font-size: 10px;
+            font-weight: 900;
+            margin-bottom: 3px;
+            text-align: center;
+            line-height: 1.15;
+        }
+
+        .comida-efecto {
+            font-size: 9.5px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .comida-precio {
+            background-color: #1f2918;
+            color: #9eab88;
+            font-size: 9.5px;
+            font-weight: bold;
+            padding: 2px 5px;
+            border-radius: 3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            white-space: nowrap;
+        }
+
+        /* --- VISTA 3: MENÚ SELECTOR DE MINIJUEGOS --- */
+        #vista-menu-juegos {
+            display: none;
+            padding-top: 2px;
+        }
+
+        .menu-subtitulo {
+            font-size: 10px;
+            font-weight: bold;
+            color: #1f2918;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .menu-opciones {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .btn-opcion-juego {
+            width: 100%;
+            min-height: 48px;
+            padding: 5px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            color: #1f2918;
+            text-align: left;
+            transition: transform 0.08s steps(2, end), background-color 0.1s;
+        }
+
+        .btn-opcion-juego:active {
+            transform: scale(0.97);
+        }
+
+        .opcion-titulo {
+            font-size: 11px;
+            font-weight: 900;
+            display: block;
+        }
+
+        .opcion-desc {
+            font-size: 8.5px;
+            font-weight: bold;
+            opacity: 0.85;
+            display: block;
+        }
+
+        .opcion-icono {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        /* --- VISTA 4: MINIJUEGO DE MINAR (CAVA MINECRAFT) --- */
+        #vista-minijuego {
+            display: none;
+            padding-top: 2px;
+        }
+
+        .mina-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #1f2918;
+            margin-bottom: 6px;
+            gap: 4px;
+        }
+
+        .mina-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+
+        .roca-celda {
+            height: 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 21px;
+            cursor: pointer;
+            transition: transform 0.08s steps(2, end), background-color 0.1s;
+        }
+
+        .roca-celda:active:not(.picada):not(.bloqueada) {
+            transform: scale(0.92);
+        }
+
+        .roca-celda.picada {
+            background-color: rgba(31, 41, 24, 0.12);
+            box-shadow: inset 2px 2px 3px rgba(31, 41, 24, 0.3);
+            cursor: default;
+        }
+
+        .roca-celda.bloqueada {
+            opacity: 0.55;
+            cursor: default;
+        }
+
+        /* --- VISTA 5: MINIJUEGO DE CONSTRUIR --- */
+        #vista-construir {
+            display: none;
+            padding-top: 2px;
+        }
+
+        .obra-zona {
+            background-color: rgba(31, 41, 24, 0.1);
+            border: 2px solid #1f2918;
+            border-radius: 4px;
+            padding: 5px;
+            margin-bottom: 7px;
+            height: 98px;
+            display: flex;
+            flex-direction: column-reverse;
+            justify-content: space-between;
+            gap: 3px;
+        }
+
+        .casa-capa {
+            height: 19px;
+            border: 1px dashed rgba(31, 41, 24, 0.45);
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #1f2918;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        .casa-capa.activa {
+            background-color: rgba(31, 41, 24, 0.15);
+            border: 1px solid #1f2918;
+        }
+
+        .casa-capa.lista {
+            background-color: #84936e;
+            border: 1px solid #1f2918;
+            box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.25);
+            font-size: 12px;
+        }
+
+        .materiales-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+
+        .btn-material {
+            width: 100%;
+            height: 44px;
+            font-size: 19px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s steps(2, end);
+        }
+
+        .btn-material:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+
+        .btn-material:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        /* --- VISTA 6: MINIJUEGO DE COCINA --- */
+        #vista-cocinar {
+            display: none;
+            padding-top: 2px;
+        }
+
+        .receta-box {
+            background-color: rgba(31, 41, 24, 0.1);
+            border: 2px solid #1f2918;
+            border-radius: 4px;
+            padding: 5px;
+            margin-bottom: 7px;
+        }
+
+        .receta-nombre {
+            font-size: 10.5px;
+            font-weight: 900;
+            color: #1f2918;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        .receta-slots {
+            display: flex;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        .ingrediente-slot {
+            width: 36px;
+            height: 32px;
+            border: 2px dashed rgba(31, 41, 24, 0.5);
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            opacity: 0.55;
+            background-color: rgba(31, 41, 24, 0.06);
+        }
+
+        .ingrediente-slot.actual {
+            opacity: 0.9;
+            border-style: solid;
+            background-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .ingrediente-slot.listo {
+            opacity: 1;
+            border-style: solid;
+            background-color: #84936e;
+            box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .ingredientes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+
+        .btn-ingrediente {
+            width: 100%;
+            height: 42px;
+            font-size: 19px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s steps(2, end);
+        }
+
+        .btn-ingrediente:active:not(:disabled) {
+            transform: scale(0.92);
+        }
+
+        .btn-ingrediente:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        /* --- VISTA 7: GAME OVER --- */
+        #vista-gameover {
+            display: none;
+            padding: 4px 0 2px;
+        }
+
+        .escena-vacia {
+            height: 84px;
+            border: 2px dashed rgba(31, 41, 24, 0.45);
+            background-color: rgba(31, 41, 24, 0.08);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            color: #1f2918;
+        }
+
+        .huellas-icono {
+            font-size: 20px;
+            letter-spacing: 4px;
+            margin-bottom: 4px;
+            opacity: 0.85;
+        }
+
+        .escena-vacia-texto {
+            font-size: 9.5px;
+            font-weight: bold;
+            opacity: 0.75;
+            text-transform: uppercase;
+        }
+
+        .gameover-titulo {
+            font-size: 14px;
+            font-weight: 900;
+            color: #1f2918;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .gameover-desc {
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #1f2918;
+            line-height: 1.35;
+            margin-bottom: 10px;
+        }
+
+        .btn-reiniciar {
+            width: 100%;
+            min-height: 36px;
+            padding: 7px 10px;
+            font-size: 10.5px;
+            letter-spacing: 0.5px;
+        }
+
+        .mina-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 4px;
+            min-height: 30px;
+        }
+
+        .footer-msg {
+            font-size: 9.5px;
+            font-weight: bold;
+            color: #1f2918;
+            text-align: left;
+            flex: 1;
+            min-width: 0;
+            line-height: 1.2;
+        }
+
+        .btn-lcd {
+            background-color: #1f2918;
+            color: #9eab88;
+            border: none;
+            border-radius: 4px;
+            min-height: 28px;
+            padding: 4px 8px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 9.5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            flex-shrink: 0;
+            touch-action: manipulation;
+        }
+
+        .btn-lcd:active {
+            opacity: 0.75;
+            transform: scale(0.95);
+        }
+
+        /* --- BOTONES FÍSICOS (#ffffff) ALINEADOS --- */
+        .button-section {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            align-items: start;
+            justify-items: center;
+            column-gap: 8px;
+            width: 68%;
+            max-width: 248px;
+            margin-top: 4px;
+        }
+
+        .btn-slot {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-slot label {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 7px;
+            cursor: pointer;
+            touch-action: manipulation;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 11.5px;
+            font-weight: 800;
+            line-height: 1.1;
+            white-space: nowrap;
+            color: #6b440e;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+        }
+
+        .btn-slot label::before {
+            content: "";
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 2px solid #d5dce4;
+            box-shadow:
+                inset -2px -3px 5px rgba(0, 0, 0, 0.08),
+                0 4px 0 #b8c2cc,
+                0 6px 8px rgba(0, 0, 0, 0.22);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .btn-slot label:active::before {
+            transform: translateY(3px);
+            box-shadow:
+                inset -1px -2px 4px rgba(0, 0, 0, 0.08),
+                0 1px 0 #b8c2cc,
+                0 2px 4px rgba(0, 0, 0, 0.22);
+        }
+
+        #st-c100-e100:checked ~ .button-section .from-c100-e100,
+        #st-c40-e40:checked ~ .button-section .from-c40-e40,
+        #st-c100-e40:checked ~ .button-section .from-c100-e40,
+        #st-c40-e100:checked ~ .button-section .from-c40-e100 {
+            display: flex;
+        }
+
+        /* Solo aplicar efectos hover en dispositivos con puntero (mouse) */
+        @media (hover: hover) {
+            .btn-comida-item:hover,
+            .btn-opcion-juego:hover,
+            .roca-celda:hover:not(.picada):not(.bloqueada),
+            .btn-material:hover:not(:disabled),
+            .btn-ingrediente:hover:not(:disabled) {
+                background-color: #8f9e79;
+            }
+
+            .btn-lcd:hover {
+                opacity: 0.85;
+            }
+
+            .btn-slot label:hover::before {
+                filter: brightness(1.03);
+            }
+        }
+
+        /* Pantallas muy angostas (ej. 320px) */
+        @media (max-width: 345px) {
+            body {
+                padding-left: max(6px, env(safe-area-inset-left));
+                padding-right: max(6px, env(safe-area-inset-right));
+            }
+
+            .tamagotchi-shell {
+                padding: 38px 0 48px;
+                min-height: 492px;
+            }
+
+            .screen-bezel {
+                padding: 6px;
+                border-radius: 22px;
+            }
+
+            .lcd-screen {
+                padding: 8px 7px 9px;
+                min-height: 272px;
+                border-radius: 14px;
+            }
+
+            #emoji-mascota {
+                width: 124px;
+                height: 112px;
+            }
+
+            .comida-top {
+                font-size: 9px;
+            }
+
+            .comida-precio {
+                font-size: 8.5px;
+                padding: 2px 4px;
+            }
+
+            .button-section {
+                column-gap: 4px;
+            }
+
+            .btn-slot label {
+                font-size: 10.5px;
+            }
+
+            .btn-slot label::before {
+                width: 42px;
+                height: 42px;
+            }
+        }
+
+        /* Ajuste compacto si se gira el teléfono en horizontal */
+        @media (max-height: 600px) {
+            .shell-wrap {
+                padding-top: 22px;
+                transform: scale(0.8);
+                transform-origin: center center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <button type="button" id="btn-sonido" class="btn-sonido" aria-label="Silenciar o activar sonido">🔊</button>
+
+    <div class="shell-wrap">
+        <div class="tamagotchi-shell">
+            <!-- 4 estados posibles de Comida (c) y Energía (e) -->
+            <input type="radio" name="estado" id="st-c100-e100" checked>
+            <input type="radio" name="estado" id="st-c40-e40">
+            <input type="radio" name="estado" id="st-c100-e40">
+            <input type="radio" name="estado" id="st-c40-e100">
+
+            <div class="brand-logo">TAMAGOTCHI</div>
+
+            <!-- Marco y pantalla LCD -->
+            <div class="screen-bezel">
+                <div id="lcd-screen" class="lcd-screen">
+                    <div class="lcd-header">
+                        <h1 id="titulo-pantalla">Hungrity</h1>
+                        <span id="contador-esmeraldas">
+                            <svg class="ico-esmeralda" viewBox="0 0 16 16" aria-hidden="true">
+                                <polygon points="5,1 11,1 14,4 14,12 11,15 5,15 2,12 2,4" fill="#17dd62" stroke="#1f2918" stroke-width="1.5"/>
+                                <polygon points="6,3 10,3 12,5 12,11 10,13 6,13 4,11 4,5" fill="#4fffa0"/>
+                                <polygon points="6,4 9,4 9,10 6,10" fill="#a8ffd0"/>
+                            </svg>
+                            0
+                        </span>
+                    </div>
+                    
+                    <!-- VISTA 1: MASCOTA Y BARRAS -->
+                    <div id="vista-principal" class="vista-panel">
+                        <div id="emoji-mascota">
+                            <img src="mascota.png" alt="Hungrity" onerror="this.style.display='none'; document.getElementById('mascota-svg').style.display='block';">
+                            <svg id="mascota-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet" style="display:none;">
+                                <path d="M44 88 C22 72, 26 26, 100 26 C174 26, 178 72, 156 88 L152 104 Q100 96 48 104 Z" fill="#ffffff" stroke="#000000" stroke-width="8" stroke-linejoin="round"/>
+                                <path d="M54 46 C44 60, 48 74, 62 80 C55 68, 55 56, 54 46 Z" fill="#bdbdbd"/>
+                                <path d="M76 38 C70 54, 72 68, 82 76 C78 64, 77 50, 76 38 Z" fill="#bdbdbd"/>
+                                <ellipse cx="100" cy="54" rx="5" ry="18" fill="#bdbdbd"/>
+                                <path d="M124 38 C130 54, 128 68, 118 76 C122 64, 123 50, 124 38 Z" fill="#bdbdbd"/>
+                                <path d="M146 46 C156 60, 152 74, 138 80 C145 68, 145 56, 146 46 Z" fill="#bdbdbd"/>
+                                <path d="M52 102 C36 135, 52 180, 100 180 C148 180, 164 135, 148 102 Q100 94 52 102 Z" fill="#fecb7f" stroke="#000000" stroke-width="8" stroke-linejoin="round"/>
+                                <ellipse cx="76" cy="136" rx="18" ry="22" fill="#ffffff" stroke="#000000" stroke-width="7"/>
+                                <path d="M76 114 A18 22 0 0 0 76 158 Z" fill="#000000"/>
+                                <ellipse cx="126" cy="136" rx="18" ry="22" fill="#ffffff" stroke="#000000" stroke-width="7"/>
+                                <path d="M126 114 A18 22 0 0 0 126 158 Z" fill="#000000"/>
+                                <path d="M84 162 Q100 172 114 162" fill="none" stroke="#000000" stroke-width="6.5" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                        
+                        <div class="status-section">
+                            <div class="status-row">
+                                <div class="status-header">
+                                    <span class="status-label">Comida</span>
+                                    <span id="pct-comida" class="status-pct">100%</span>
+                                </div>
+                                <div class="bar-background">
+                                    <div id="barra-comida" class="bar-fill"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="status-row">
+                                <div class="status-header">
+                                    <span class="status-label">Energía</span>
+                                    <span id="pct-energia" class="status-pct">100%</span>
+                                </div>
+                                <div class="bar-background">
+                                    <div id="barra-energia" class="bar-fill"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="status-row">
+                                <div class="status-header">
+                                    <span class="status-label">Alegría</span>
+                                    <span id="pct-alegria" class="status-pct">100%</span>
+                                </div>
+                                <div class="bar-background">
+                                    <div id="barra-alegria" class="bar-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VISTA 2: TRADEO DE COMIDA CON ALDEANO -->
+                    <div id="vista-comida" class="vista-panel">
+                        <div id="comida-grid" class="comida-grid"></div>
+                        <div class="mina-footer">
+                            <span id="comida-mensaje" class="footer-msg">TRADEO ALDEANO</span>
+                            <button type="button" id="btn-cerrar-comida" class="btn-lcd">Volver</button>
+                        </div>
+                    </div>
+
+                    <!-- VISTA 3: MENÚ SELECTOR DE MINIJUEGOS -->
+                    <div id="vista-menu-juegos" class="vista-panel">
+                        <div>
+                            <div class="menu-subtitulo">MODO MINECRAFT</div>
+                            <div class="menu-opciones">
+                                <button type="button" id="elegir-minar" class="btn-opcion-juego mc-block">
+                                    <div>
+                                        <span class="opcion-titulo">CAVA / MINAR</span>
+                                        <span class="opcion-desc">¡CUIDADO CON LA TNT!</span>
+                                    </div>
+                                    <span class="opcion-icono">⛏️</span>
+                                </button>
+
+                                <button type="button" id="elegir-construir" class="btn-opcion-juego mc-block">
+                                    <div>
+                                        <span class="opcion-titulo">CONSTRUIR</span>
+                                        <span class="opcion-desc">REFUGIO Y PORTAL NETHER</span>
+                                    </div>
+                                    <span class="opcion-icono">🟫</span>
+                                </button>
+
+                                <button type="button" id="elegir-cocinar" class="btn-opcion-juego mc-block">
+                                    <div>
+                                        <span class="opcion-titulo">COCINAR</span>
+                                        <span class="opcion-desc">RECETAS (+25% COMIDA)</span>
+                                    </div>
+                                    <span class="opcion-icono">🍳</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mina-footer">
+                            <span class="footer-msg">¡ELEGÍ UN JUEGO!</span>
+                            <button type="button" id="btn-cerrar-menu" class="btn-lcd">Volver</button>
+                        </div>
+                    </div>
+
+                    <!-- VISTA 4: MINIJUEGO DE MINAR (CAVA MINECRAFT) -->
+                    <div id="vista-minijuego" class="vista-panel">
+                        <div>
+                            <div class="mina-info">
+                                <span id="mina-golpes">⛏️ PICO: 6</span>
+                                <span id="mina-ganancia">BOTÍN: +0</span>
+                            </div>
+                            <div id="mina-grid" class="mina-grid"></div>
+                        </div>
+                        <div class="mina-footer">
+                            <span id="mina-mensaje" class="footer-msg">¡PICÁ UN BLOQUE!</span>
+                            <button type="button" id="btn-nueva-ronda" class="btn-lcd" style="display:none;">Otra</button>
+                            <button type="button" id="btn-salir-mina" class="btn-lcd">Salir</button>
+                        </div>
+                    </div>
+
+                    <!-- VISTA 5: MINIJUEGO DE CONSTRUIR -->
+                    <div id="vista-construir" class="vista-panel">
+                        <div>
+                            <div class="mina-info">
+                                <span id="construir-paso">🧱 BLOQUE: 1/4</span>
+                                <span id="construir-premio">TRADEO: +8</span>
+                            </div>
+                            <div id="obra-zona" class="obra-zona"></div>
+                            <div id="materiales-grid" class="materiales-grid"></div>
+                        </div>
+                        <div class="mina-footer">
+                            <span id="construir-mensaje" class="footer-msg">PONÉ EL BLOQUE</span>
+                            <button type="button" id="btn-otra-obra" class="btn-lcd" style="display:none;">Otra</button>
+                            <button type="button" id="btn-salir-construir" class="btn-lcd">Salir</button>
+                        </div>
+                    </div>
+
+                    <!-- VISTA 6: MINIJUEGO DE COCINA -->
+                    <div id="vista-cocinar" class="vista-panel">
+                        <div>
+                            <div class="mina-info">
+                                <span id="cocina-paso">🔥 PASO: 1/3</span>
+                                <span id="cocina-premio">+25% 🍖 +5</span>
+                            </div>
+                            <div class="receta-box">
+                                <div id="receta-nombre" class="receta-nombre">🍰 PASTEL MC</div>
+                                <div id="receta-slots" class="receta-slots"></div>
+                            </div>
+                            <div id="ingredientes-grid" class="ingredientes-grid"></div>
+                        </div>
+                        <div class="mina-footer">
+                            <span id="cocina-mensaje" class="footer-msg">ELEGÍ INGREDIENTE</span>
+                            <button type="button" id="btn-otra-receta" class="btn-lcd" style="display:none;">Otra</button>
+                            <button type="button" id="btn-salir-cocinar" class="btn-lcd">Salir</button>
+                        </div>
+                    </div>
+
+                    <!-- VISTA 7: GAME OVER -->
+                    <div id="vista-gameover" class="vista-panel">
+                        <div>
+                            <div class="escena-vacia">
+                                <div class="huellas-icono">🐾 🍃 🐾</div>
+                                <div class="escena-vacia-texto">[ PANTALLA VACÍA ]</div>
+                            </div>
+                            <div class="gameover-titulo">¡HUNGRITY SE FUE!</div>
+                            <div class="gameover-desc">LA COMIDA LLEGÓ A 0% Y SE MARCHÓ A BUSCAR COMIDA.</div>
+                        </div>
+                        <button type="button" id="btn-reiniciar" class="btn-lcd btn-reiniciar">Volver a empezar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones físicos inferiores -->
+            <div class="button-section">
+                <div id="btn-alimentar" class="btn-slot">
+                    <label for="st-c100-e100" class="from-c100-e100">Alimentar</label>
+                    <label for="st-c100-e40" class="from-c40-e40">Alimentar</label>
+                    <label for="st-c100-e40" class="from-c100-e40">Alimentar</label>
+                    <label for="st-c100-e100" class="from-c40-e100">Alimentar</label>
+                </div>
+
+                <div id="btn-jugar" class="btn-slot">
+                    <label for="st-c40-e40" class="from-c100-e100">Jugar</label>
+                    <label for="st-c40-e40" class="from-c40-e40">Jugar</label>
+                    <label for="st-c40-e40" class="from-c100-e40">Jugar</label>
+                    <label for="st-c40-e40" class="from-c40-e100">Jugar</label>
+                </div>
+
+                <div id="btn-dormir" class="btn-slot">
+                    <label for="st-c100-e100" class="from-c100-e100">Dormir</label>
+                    <label for="st-c40-e100" class="from-c40-e40">Dormir</label>
+                    <label for="st-c100-e100" class="from-c100-e40">Dormir</label>
+                    <label for="st-c40-e100" class="from-c40-e100">Dormir</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = "hungrity_mc_guardado_v1";
+
+        let comida = 100;
+        let energia = 100;
+        let alegria = 100;
+        let esmeraldas = 0;
+        let desmayado = false;
+        let gameOver = false;
+        let vistaActual = "principal";
+        let estadoRadioId = "st-c100-e100";
+        let sonidoActivo = true;
+
+        // Variables de Minar
+        let golpesRestantes = 6;
+        let gananciaRonda = 0;
+        let minaTablero = [];
+        let minaExploto = false;
+        let minaPerdidaTnt = 0;
+        let minaUltimoTexto = "¡PICÁ UN BLOQUE!";
+
+        // Variables de Construir
+        let estructuraActualIdx = 0;
+        let planoActual = [];
+        let pasoConstruccion = 0;
+        let construirUltimoTexto = "PONÉ EL BLOQUE";
+
+        // Variables de Cocinar
+        let recetaActualIdx = 0;
+        let recetaActual = null;
+        let pasoCocina = 0;
+        let cocinaUltimoTexto = "ELEGÍ INGREDIENTE";
+
+        // SVG de Esmeralda Minecraft reutilizable
+        const esmeraldaSVG = `
+            <svg class="ico-esmeralda" viewBox="0 0 16 16" aria-hidden="true">
+                <polygon points="5,1 11,1 14,4 14,12 11,15 5,15 2,12 2,4" fill="#17dd62" stroke="#1f2918" stroke-width="1.5"/>
+                <polygon points="6,3 10,3 12,5 12,11 10,13 6,13 4,11 4,5" fill="#4fffa0"/>
+                <polygon points="6,4 9,4 9,10 6,10" fill="#a8ffd0"/>
+            </svg>
+        `;
+
+        const lcdScreen = document.getElementById("lcd-screen");
+        const tituloPantalla = document.getElementById("titulo-pantalla");
+        const contadorEsmeraldas = document.getElementById("contador-esmeraldas");
+        const btnSonido = document.getElementById("btn-sonido");
+
+        const vistaPrincipal = document.getElementById("vista-principal");
+        const vistaComida = document.getElementById("vista-comida");
+        const vistaMenuJuegos = document.getElementById("vista-menu-juegos");
+        const vistaMinijuego = document.getElementById("vista-minijuego");
+        const vistaConstruir = document.getElementById("vista-construir");
+        const vistaCocinar = document.getElementById("vista-cocinar");
+        const vistaGameOver = document.getElementById("vista-gameover");
+
+        const barraComida = document.getElementById("barra-comida");
+        const barraEnergia = document.getElementById("barra-energia");
+        const barraAlegria = document.getElementById("barra-alegria");
+        const pctComida = document.getElementById("pct-comida");
+        const pctEnergia = document.getElementById("pct-energia");
+        const pctAlegria = document.getElementById("pct-alegria");
+        const emojiMascota = document.getElementById("emoji-mascota");
+
+        const comidaGrid = document.getElementById("comida-grid");
+        const comidaMensaje = document.getElementById("comida-mensaje");
+
+        const minaGrid = document.getElementById("mina-grid");
+        const minaGolpes = document.getElementById("mina-golpes");
+        const minaGanancia = document.getElementById("mina-ganancia");
+        const minaMensaje = document.getElementById("mina-mensaje");
+        const btnNuevaRonda = document.getElementById("btn-nueva-ronda");
+
+        const obraZona = document.getElementById("obra-zona");
+        const materialesGrid = document.getElementById("materiales-grid");
+        const construirPaso = document.getElementById("construir-paso");
+        const construirPremio = document.getElementById("construir-premio");
+        const construirMensaje = document.getElementById("construir-mensaje");
+        const btnOtraObra = document.getElementById("btn-otra-obra");
+
+        const cocinaPaso = document.getElementById("cocina-paso");
+        const cocinaPremio = document.getElementById("cocina-premio");
+        const recetaNombre = document.getElementById("receta-nombre");
+        const recetaSlots = document.getElementById("receta-slots");
+        const ingredientesGrid = document.getElementById("ingredientes-grid");
+        const cocinaMensaje = document.getElementById("cocina-mensaje");
+        const btnOtraReceta = document.getElementById("btn-otra-receta");
+
+        construirPremio.innerHTML = `TRADEO: +8 ${esmeraldaSVG}`;
+        cocinaPremio.innerHTML = `+25% 🍖 +5 ${esmeraldaSVG}`;
+
+        function sanitizarNumero(valor, defecto, min, max) {
+            if (typeof valor !== "number" || !Number.isFinite(valor)) return defecto;
+            return Math.min(max, Math.max(min, valor));
+        }
+
+        function vibrar(patron) {
+            if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                try {
+                    navigator.vibrate(patron);
+                } catch (err) {}
+            }
+        }
+
+        function actualizarBotonSonido() {
+            btnSonido.textContent = sonidoActivo ? "🔊" : "🔇";
+            btnSonido.setAttribute("aria-label", sonidoActivo ? "Silenciar sonido" : "Activar sonido");
+        }
+
+        function actualizarEsmeraldasUI() {
+            contadorEsmeraldas.innerHTML = `${esmeraldaSVG} ${esmeraldas}`;
+        }
+
+        function actualizarBarrasUI() {
+            barraComida.style.width = comida + "%";
+            barraEnergia.style.width = energia + "%";
+            barraAlegria.style.width = alegria + "%";
+
+            pctComida.textContent = comida + "%";
+            pctEnergia.textContent = energia + "%";
+            pctAlegria.textContent = alegria + "%";
+        }
+
+        // --- GUARDADO Y CARGA AUTOMÁTICA EN LOCALSTORAGE ---
+        function guardarProgreso() {
+            const datos = {
+                comida,
+                energia,
+                alegria,
+                esmeraldas,
+                desmayado,
+                gameOver,
+                vistaActual,
+                estadoRadioId,
+                sonidoActivo,
+                minar: {
+                    golpesRestantes,
+                    gananciaRonda,
+                    tablero: minaTablero,
+                    exploto: minaExploto,
+                    perdidaTnt: minaPerdidaTnt,
+                    ultimoTexto: minaUltimoTexto
+                },
+                construir: {
+                    estructuraActualIdx,
+                    pasoConstruccion,
+                    ultimoTexto: construirUltimoTexto
+                },
+                cocinar: {
+                    recetaActualIdx,
+                    pasoCocina,
+                    ultimoTexto: cocinaUltimoTexto
+                }
+            };
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
+            } catch (err) {}
+        }
+
+        function tableroMinaValido(tablero) {
+            if (!Array.isArray(tablero) || tablero.length !== 9) return false;
+            return tablero.every(item =>
+                item &&
+                typeof item === "object" &&
+                typeof item.emoji === "string" &&
+                typeof item.esmeraldas === "number" &&
+                Number.isFinite(item.esmeraldas) &&
+                typeof item.alegria === "number" &&
+                Number.isFinite(item.alegria) &&
+                typeof item.esTnt === "boolean" &&
+                typeof item.texto === "string" &&
+                typeof item.picada === "boolean"
+            );
+        }
+
+        function borrarProgresoGuardado() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {}
+        }
+
+        // --- SINTETIZADOR RETRO CON DESBLOQUEO MÓVIL (iOS / ANDROID) ---
+        let audioCtx = null;
+        let audioDesbloqueado = false;
+
+        function obtenerAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) {
+                    audioCtx = new Ctx();
+                }
+            }
+            return audioCtx;
+        }
+
+        function desbloquearAudio() {
+            const ctx = obtenerAudioCtx();
+            if (!ctx) return;
+            if (ctx.state === "suspended") {
+                ctx.resume().catch(() => {});
+            }
+            if (!audioDesbloqueado) {
+                try {
+                    const buffer = ctx.createBuffer(1, 1, 22050);
+                    const source = ctx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(ctx.destination);
+                    source.start(0);
+                    audioDesbloqueado = true;
+                } catch (err) {}
+            }
+        }
+
+        document.addEventListener("touchstart", desbloquearAudio, { passive: true });
+        document.addEventListener("pointerdown", desbloquearAudio, { passive: true });
+
+        function tocarSonido(notas, duracion = 0.09) {
+            if (!sonidoActivo) return;
+            const ctx = obtenerAudioCtx();
+            if (!ctx) return;
+            if (ctx.state === "suspended") {
+                ctx.resume().catch(() => {});
+            }
+
+            const baseTime = ctx.currentTime;
+            notas.forEach((frecuencia, i) => {
+                const oscilador = ctx.createOscillator();
+                const ganancia = ctx.createGain();
+
+                oscilador.type = "square";
+                oscilador.frequency.setValueAtTime(frecuencia, baseTime + i * duracion);
+
+                ganancia.gain.setValueAtTime(0.07, baseTime + i * duracion);
+                ganancia.gain.exponentialRampToValueAtTime(0.001, baseTime + (i + 1) * duracion);
+
+                oscilador.connect(ganancia);
+                ganancia.connect(ctx.destination);
+
+                oscilador.start(baseTime + i * duracion);
+                oscilador.stop(baseTime + (i + 1) * duracion);
+            });
+        }
+
+        btnSonido.addEventListener("click", () => {
+            sonidoActivo = !sonidoActivo;
+            actualizarBotonSonido();
+            guardarProgreso();
+            if (sonidoActivo) {
+                tocarSonido([523.25, 659.25], 0.06);
+                vibrar(15);
+            }
+        });
+
+        function cambiarVista(vista, titulo, claveVista) {
+            vistaPrincipal.style.display = "none";
+            vistaComida.style.display = "none";
+            vistaMenuJuegos.style.display = "none";
+            vistaMinijuego.style.display = "none";
+            vistaConstruir.style.display = "none";
+            vistaCocinar.style.display = "none";
+            vistaGameOver.style.display = "none";
+
+            vista.style.display = "flex";
+            tituloPantalla.textContent = titulo;
+            vistaActual = claveVista;
+        }
+
+        // --- GAME OVER Y REINICIO ---
+        function activarGameOver(silencioso = false) {
+            if (gameOver && !silencioso) return;
+            gameOver = true;
+            comida = 0;
+            actualizarBarrasUI();
+            cambiarVista(vistaGameOver, "GAME OVER", "gameover");
+            guardarProgreso();
+            if (!silencioso) {
+                tocarSonido([392.00, 349.23, 329.63, 261.63], 0.16);
+                vibrar([100, 60, 100, 60, 200]);
+            }
+        }
+
+        document.getElementById("btn-reiniciar").addEventListener("click", () => {
+            gameOver = false;
+            desmayado = false;
+            comida = 100;
+            energia = 100;
+            alegria = 100;
+            esmeraldas = 0;
+            estadoRadioId = "st-c100-e100";
+
+            golpesRestantes = 6;
+            gananciaRonda = 0;
+            minaTablero = [];
+            minaExploto = false;
+            minaPerdidaTnt = 0;
+            minaUltimoTexto = "¡PICÁ UN BLOQUE!";
+
+            estructuraActualIdx = 0;
+            planoActual = [];
+            pasoConstruccion = 0;
+            construirUltimoTexto = "PONÉ EL BLOQUE";
+
+            recetaActualIdx = 0;
+            recetaActual = null;
+            pasoCocina = 0;
+            cocinaUltimoTexto = "ELEGÍ INGREDIENTE";
+
+            document.getElementById("st-c100-e100").checked = true;
+            emojiMascota.classList.remove("desmayado");
+            actualizarBarrasUI();
+            actualizarEsmeraldasUI();
+
+            cambiarVista(vistaPrincipal, "Hungrity", "principal");
+            borrarProgresoGuardado();
+            tocarSonido([523.25, 659.25, 783.99, 1046.50], 0.08);
+            vibrar([20, 30, 30]);
+        });
+
+        // --- TRADEO DE COMIDA CON ALDEANO ---
+        const menuComidas = [
+            { icon: "🥛", nombre: "LECHE", aumento: 15, precio: 0 },
+            { icon: "🍎", nombre: "MANZANA", aumento: 35, precio: 3 },
+            { icon: "🥩", nombre: "FILETE", aumento: 65, precio: 6 },
+            { icon: "🌟", nombre: "M. DORADA", aumento: 100, precio: 10 }
+        ];
+
+        function renderizarTiendaComida() {
+            comidaGrid.innerHTML = "";
+
+            menuComidas.forEach(item => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn-comida-item mc-block";
+                if (esmeraldas < item.precio) {
+                    btn.classList.add("sin-saldo");
+                }
+
+                const textoPrecio = item.precio === 0
+                    ? `GRATIS (0 ${esmeraldaSVG})`
+                    : `${item.precio} ${esmeraldaSVG}`;
+                const textoEfecto = item.aumento === 100 ? "LLENA 100%" : "+" + item.aumento + "% 🍖";
+
+                btn.innerHTML = `
+                    <span class="comida-top">${item.icon} ${item.nombre}</span>
+                    <span class="comida-efecto">${textoEfecto}</span>
+                    <span class="comida-precio">${textoPrecio}</span>
+                `;
+
+                btn.addEventListener("click", () => {
+                    if (gameOver) return;
+                    if (esmeraldas < item.precio) {
+                        comidaMensaje.textContent = "¡FALTAN ESMERALDAS!";
+                        tocarSonido([210, 165], 0.08);
+                        vibrar([30, 20, 30]);
+                        return;
+                    }
+
+                    esmeraldas -= item.precio;
+                    actualizarEsmeraldasUI();
+
+                    comida = Math.min(100, comida + item.aumento);
+                    actualizarBarrasUI();
+
+                    comidaMensaje.textContent = "¡TRADEO! COMIDA " + comida + "%";
+                    guardarProgreso();
+                    tocarSonido([293.66, 329.63, 783.99, 1046.50], 0.07);
+                    vibrar([15, 25, 20]);
+                    renderizarTiendaComida();
+                });
+
+                comidaGrid.appendChild(btn);
+            });
+        }
+
+        document.getElementById("btn-cerrar-comida").addEventListener("click", () => {
+            if (gameOver) return;
+            cambiarVista(vistaPrincipal, "Hungrity", "principal");
+            guardarProgreso();
+            tocarSonido([440, 330], 0.06);
+            vibrar(12);
+        });
+
+        // --- MINIJUEGO 1: MINAR (MINERALES Y TNT EXPLOSIVA) ---
+        function sortearMineral(permitirTnt = true) {
+            const r = Math.random();
+            if (r < 0.35) return { emoji: "🪨", esmeraldas: 1, alegria: 0, esTnt: false, texto: "ADOQUÍN +1 ESM.", picada: false };
+            if (r < 0.60) return { emoji: "⬛", esmeraldas: 2, alegria: 0, esTnt: false, texto: "CARBÓN +2 ESM.", picada: false };
+            if (r < 0.78) return { emoji: "🟨", esmeraldas: 4, alegria: 0, esTnt: false, texto: "¡ORO! +4 ESM.", picada: false };
+            if (r < 0.88 || !permitirTnt) return { emoji: "💎", esmeraldas: 6, alegria: 10, esTnt: false, texto: "¡DIAMANTE! +6 ESM.", picada: false };
+            return { emoji: "🧨", esmeraldas: -3, alegria: -5, esTnt: true, texto: "¡BOOM! -3 ESM.", picada: false };
+        }
+
+        function renderizarMinar() {
+            cambiarVista(vistaMinijuego, "CAVA MC", "minar");
+
+            const signo = gananciaRonda >= 0 ? "+" : "";
+            minaGanancia.innerHTML = `BOTÍN: ${signo}${gananciaRonda} ${esmeraldaSVG}`;
+
+            if (minaExploto) {
+                minaGolpes.textContent = "💥 ¡BOOM!";
+                minaMensaje.innerHTML = minaPerdidaTnt > 0
+                    ? `¡TNT! -${minaPerdidaTnt} ${esmeraldaSVG}`
+                    : "¡TNT! ¡EXPLOSIÓN!";
+                btnNuevaRonda.style.display = "inline-block";
+            } else if (golpesRestantes === 0) {
+                minaGolpes.textContent = "⛏️ PICO: 0";
+                minaMensaje.innerHTML = `¡FIN! ${signo}${gananciaRonda} ${esmeraldaSVG}`;
+                btnNuevaRonda.style.display = "inline-block";
+            } else {
+                minaGolpes.textContent = "⛏️ PICO: " + golpesRestantes;
+                minaMensaje.textContent = minaUltimoTexto;
+                btnNuevaRonda.style.display = "none";
+            }
+
+            minaGrid.innerHTML = "";
+            minaTablero.forEach((mineral, i) => {
+                const celda = document.createElement("div");
+                celda.className = "roca-celda mc-block";
+
+                if (mineral.picada) {
+                    celda.classList.add("picada");
+                    celda.textContent = mineral.emoji;
+                } else {
+                    celda.textContent = i < 3 ? "🟩" : "🪨";
+                    if (golpesRestantes <= 0) {
+                        celda.classList.add("bloqueada");
+                    }
+                }
+
+                celda.addEventListener("click", () => {
+                    if (gameOver || mineral.picada || golpesRestantes <= 0) return;
+
+                    mineral.picada = true;
+                    celda.classList.add("picada");
+                    celda.textContent = mineral.emoji;
+
+                    if (mineral.esTnt) {
+                        golpesRestantes = 0;
+                        minaExploto = true;
+
+                        const perdida = Math.min(esmeraldas, Math.abs(mineral.esmeraldas));
+                        minaPerdidaTnt = perdida;
+                        esmeraldas -= perdida;
+                        gananciaRonda -= perdida;
+                        actualizarEsmeraldasUI();
+
+                        alegria = Math.max(0, alegria + mineral.alegria);
+                        actualizarBarrasUI();
+
+                        minaGrid.querySelectorAll(".roca-celda:not(.picada)").forEach(c => {
+                            c.classList.add("bloqueada");
+                        });
+
+                        lcdScreen.classList.remove("explosion");
+                        void lcdScreen.offsetWidth;
+                        lcdScreen.classList.add("explosion");
+                        tocarSonido([190, 140, 100, 75], 0.08);
+                        vibrar([120, 40, 80, 40, 150]);
+
+                        const signoTnt = gananciaRonda >= 0 ? "+" : "";
+                        minaGolpes.textContent = "💥 ¡BOOM!";
+                        minaGanancia.innerHTML = `BOTÍN: ${signoTnt}${gananciaRonda} ${esmeraldaSVG}`;
+                        minaMensaje.innerHTML = perdida > 0
+                            ? `¡TNT! -${perdida} ${esmeraldaSVG}`
+                            : "¡TNT! ¡EXPLOSIÓN!";
+                        btnNuevaRonda.style.display = "inline-block";
+                        guardarProgreso();
+                        return;
+                    }
+
+                    golpesRestantes--;
+
+                    if (mineral.esmeraldas > 0) {
+                        esmeraldas += mineral.esmeraldas;
+                        gananciaRonda += mineral.esmeraldas;
+                        actualizarEsmeraldasUI();
+                    }
+                    if (mineral.alegria > 0) {
+                        alegria = Math.min(100, alegria + mineral.alegria);
+                        actualizarBarrasUI();
+                    }
+
+                    if (mineral.emoji === "💎") {
+                        tocarSonido([987.77, 1318.51, 1567.98], 0.06);
+                        vibrar([20, 25, 35]);
+                    } else if (mineral.emoji === "🟨") {
+                        tocarSonido([659.25, 880], 0.07);
+                        vibrar(22);
+                    } else {
+                        tocarSonido([260, 390], 0.05);
+                        vibrar(14);
+                    }
+
+                    const signoActual = gananciaRonda >= 0 ? "+" : "";
+                    minaGolpes.textContent = "⛏️ PICO: " + golpesRestantes;
+                    minaGanancia.innerHTML = `BOTÍN: ${signoActual}${gananciaRonda} ${esmeraldaSVG}`;
+
+                    if (golpesRestantes === 0) {
+                        minaGrid.querySelectorAll(".roca-celda:not(.picada)").forEach(c => {
+                            c.classList.add("bloqueada");
+                        });
+                        minaMensaje.innerHTML = `¡FIN! ${signoActual}${gananciaRonda} ${esmeraldaSVG}`;
+                        btnNuevaRonda.style.display = "inline-block";
+                    } else {
+                        minaUltimoTexto = mineral.texto;
+                        minaMensaje.textContent = mineral.texto;
+                    }
+
+                    guardarProgreso();
+                });
+
+                minaGrid.appendChild(celda);
+            });
+        }
+
+        function iniciarMinar() {
+            golpesRestantes = 6;
+            gananciaRonda = 0;
+            minaExploto = false;
+            minaPerdidaTnt = 0;
+            minaUltimoTexto = "¡PICÁ UN BLOQUE!";
+
+            let cantidadTnt = 0;
+            minaTablero = [];
+            for (let i = 0; i < 9; i++) {
+                const item = sortearMineral(cantidadTnt < 2);
+                if (item.esTnt) cantidadTnt++;
+                minaTablero.push(item);
+            }
+
+            renderizarMinar();
+            guardarProgreso();
+        }
+
+        // --- MINIJUEGO 2: CONSTRUIR ---
+        const bloquesMinecraft = [
+            { id: "adoquin", icon: "🪨", nombre: "ADOQUÍN", fila: "🪨🪨🪨🪨" },
+            { id: "roble", icon: "🪵", nombre: "ROBLE", fila: "🪵🚪🪵🪟" },
+            { id: "obsidiana", icon: "⬛", nombre: "OBSIDIANA", fila: "⬛🟪🟪⬛" },
+            { id: "ladrillo", icon: "🧱", nombre: "LADRILLO", fila: "🔺🧱🧱🔺" }
+        ];
+
+        const estructurasMinecraft = [
+            {
+                nombre: "REFUGIO",
+                capas: [bloquesMinecraft[0], bloquesMinecraft[1], bloquesMinecraft[1], bloquesMinecraft[3]]
+            },
+            {
+                nombre: "PORTAL",
+                capas: [bloquesMinecraft[2], bloquesMinecraft[2], bloquesMinecraft[2], bloquesMinecraft[2]]
+            },
+            {
+                nombre: "TORRE MC",
+                capas: [bloquesMinecraft[0], bloquesMinecraft[0], bloquesMinecraft[1], bloquesMinecraft[3]]
+            }
+        ];
+
+        function renderizarConstruir() {
+            const elegida = estructurasMinecraft[estructuraActualIdx];
+            planoActual = elegida.capas;
+            cambiarVista(vistaConstruir, elegida.nombre, "construir");
+
+            renderizarObra();
+
+            materialesGrid.innerHTML = "";
+            bloquesMinecraft.forEach(mat => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn-material mc-block";
+                btn.textContent = mat.icon;
+                btn.title = mat.nombre;
+
+                btn.addEventListener("click", () => {
+                    if (gameOver || pasoConstruccion >= 4) return;
+
+                    const esperado = planoActual[pasoConstruccion];
+                    if (mat.id === esperado.id) {
+                        pasoConstruccion++;
+                        renderizarObra();
+
+                        if (pasoConstruccion === 4) {
+                            esmeraldas += 8;
+                            alegria = Math.min(100, alegria + 10);
+                            actualizarEsmeraldasUI();
+                            actualizarBarrasUI();
+                            construirPaso.textContent = "✨ ¡LISTO!";
+                            construirMensaje.innerHTML = `¡LEVEL UP! +8 ${esmeraldaSVG}`;
+                            btnOtraObra.style.display = "inline-block";
+                            materialesGrid.querySelectorAll("button").forEach(b => b.disabled = true);
+                            tocarSonido([523.25, 659.25, 783.99, 1046.50], 0.08);
+                            vibrar([20, 30, 35]);
+                        } else {
+                            construirUltimoTexto = "SIGUE: " + planoActual[pasoConstruccion].nombre;
+                            construirPaso.textContent = "🧱 BLOQUE: " + (pasoConstruccion + 1) + "/4";
+                            construirMensaje.textContent = construirUltimoTexto;
+                            tocarSonido([380, 520], 0.05);
+                            vibrar(15);
+                        }
+                    } else {
+                        construirUltimoTexto = "¡NO! VA " + esperado.nombre;
+                        construirMensaje.textContent = construirUltimoTexto;
+                        tocarSonido([210, 165], 0.08);
+                        vibrar([30, 20, 30]);
+                    }
+
+                    guardarProgreso();
+                });
+
+                materialesGrid.appendChild(btn);
+            });
+
+            if (pasoConstruccion >= 4) {
+                construirPaso.textContent = "✨ ¡LISTO!";
+                construirMensaje.innerHTML = `¡LEVEL UP! +8 ${esmeraldaSVG}`;
+                btnOtraObra.style.display = "inline-block";
+                materialesGrid.querySelectorAll("button").forEach(b => b.disabled = true);
+            } else {
+                construirPaso.textContent = "🧱 BLOQUE: " + (pasoConstruccion + 1) + "/4";
+                construirMensaje.textContent = construirUltimoTexto;
+                btnOtraObra.style.display = "none";
+            }
+        }
+
+        function iniciarConstruir() {
+            estructuraActualIdx = Math.floor(Math.random() * estructurasMinecraft.length);
+            pasoConstruccion = 0;
+            construirUltimoTexto = "PONÉ " + estructurasMinecraft[estructuraActualIdx].capas[0].nombre;
+            renderizarConstruir();
+            guardarProgreso();
+        }
+
+        function renderizarObra() {
+            obraZona.innerHTML = "";
+            planoActual.forEach((mat, idx) => {
+                const capa = document.createElement("div");
+                capa.className = "casa-capa";
+                if (idx < pasoConstruccion) {
+                    capa.classList.add("lista");
+                    capa.textContent = mat.fila;
+                } else if (idx === pasoConstruccion) {
+                    capa.classList.add("activa");
+                    capa.textContent = "BLOQUE: " + mat.nombre + " " + mat.icon;
+                } else {
+                    capa.textContent = "CAPA " + (idx + 1);
+                }
+                obraZona.appendChild(capa);
+            });
+        }
+
+        // --- MINIJUEGO 3: COCINAR ---
+        const ingredientesDespensa = [
+            { id: "trigo", icon: "🌾", nombre: "TRIGO" },
+            { id: "leche", icon: "🥛", nombre: "LECHE" },
+            { id: "huevo", icon: "🥚", nombre: "HUEVO" },
+            { id: "hongo", icon: "🍄", nombre: "HONGO" },
+            { id: "calabaza", icon: "🎃", nombre: "CALABAZA" },
+            { id: "carne", icon: "🥩", nombre: "FILETE" }
+        ];
+
+        const recetasMinecraft = [
+            {
+                titulo: "🍰 PASTEL MC",
+                pasos: [ingredientesDespensa[0], ingredientesDespensa[1], ingredientesDespensa[2]]
+            },
+            {
+                titulo: "🍲 ESTOFADO MC",
+                pasos: [ingredientesDespensa[3], ingredientesDespensa[5], ingredientesDespensa[0]]
+            },
+            {
+                titulo: "🥧 TARTA MC",
+                pasos: [ingredientesDespensa[4], ingredientesDespensa[2], ingredientesDespensa[0]]
+            },
+            {
+                titulo: "🥪 BOCATA MC",
+                pasos: [ingredientesDespensa[0], ingredientesDespensa[5], ingredientesDespensa[1]]
+            }
+        ];
+
+        function renderizarSlotsReceta() {
+            recetaSlots.innerHTML = "";
+            recetaActual.pasos.forEach((ing, idx) => {
+                const slot = document.createElement("div");
+                slot.className = "ingrediente-slot";
+                slot.textContent = ing.icon;
+
+                if (idx < pasoCocina) {
+                    slot.classList.add("listo");
+                } else if (idx === pasoCocina) {
+                    slot.classList.add("actual");
+                }
+                recetaSlots.appendChild(slot);
+            });
+        }
+
+        function renderizarCocinar() {
+            recetaActual = recetasMinecraft[recetaActualIdx];
+            cambiarVista(vistaCocinar, "COCINA MC", "cocinar");
+
+            recetaNombre.textContent = recetaActual.titulo;
+            renderizarSlotsReceta();
+
+            ingredientesGrid.innerHTML = "";
+            ingredientesDespensa.forEach(ing => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn-ingrediente mc-block";
+                btn.textContent = ing.icon;
+                btn.title = ing.nombre;
+
+                btn.addEventListener("click", () => {
+                    if (gameOver || pasoCocina >= 3) return;
+
+                    const esperado = recetaActual.pasos[pasoCocina];
+                    if (ing.id === esperado.id) {
+                        pasoCocina++;
+                        renderizarSlotsReceta();
+
+                        if (pasoCocina === 3) {
+                            comida = Math.min(100, comida + 25);
+                            alegria = Math.min(100, alegria + 5);
+                            esmeraldas += 5;
+
+                            actualizarBarrasUI();
+                            actualizarEsmeraldasUI();
+
+                            cocinaPaso.textContent = "🍽️ ¡LISTO!";
+                            cocinaMensaje.innerHTML = `+25% 🍖 Y +5 ${esmeraldaSVG}`;
+                            btnOtraReceta.style.display = "inline-block";
+                            ingredientesGrid.querySelectorAll("button").forEach(b => b.disabled = true);
+                            tocarSonido([523.25, 659.25, 783.99, 1046.50], 0.08);
+                            vibrar([20, 30, 35]);
+                        } else {
+                            cocinaUltimoTexto = "SIGUE: " + recetaActual.pasos[pasoCocina].nombre;
+                            cocinaPaso.textContent = "🔥 PASO: " + (pasoCocina + 1) + "/3";
+                            cocinaMensaje.textContent = cocinaUltimoTexto;
+                            tocarSonido([440, 587.33], 0.06);
+                            vibrar(15);
+                        }
+                    } else {
+                        cocinaUltimoTexto = "¡NO! VA " + esperado.nombre;
+                        cocinaMensaje.textContent = cocinaUltimoTexto;
+                        tocarSonido([210, 165], 0.08);
+                        vibrar([30, 20, 30]);
+                    }
+
+                    guardarProgreso();
+                });
+
+                ingredientesGrid.appendChild(btn);
+            });
+
+            if (pasoCocina >= 3) {
+                cocinaPaso.textContent = "🍽️ ¡LISTO!";
+                cocinaMensaje.innerHTML = `+25% 🍖 Y +5 ${esmeraldaSVG}`;
+                btnOtraReceta.style.display = "inline-block";
+                ingredientesGrid.querySelectorAll("button").forEach(b => b.disabled = true);
+            } else {
+                cocinaPaso.textContent = "🔥 PASO: " + (pasoCocina + 1) + "/3";
+                cocinaMensaje.textContent = cocinaUltimoTexto;
+                btnOtraReceta.style.display = "none";
+            }
+        }
+
+        function iniciarCocinar() {
+            recetaActualIdx = Math.floor(Math.random() * recetasMinecraft.length);
+            pasoCocina = 0;
+            cocinaUltimoTexto = "PONÉ " + recetasMinecraft[recetaActualIdx].pasos[0].nombre;
+            renderizarCocinar();
+            guardarProgreso();
+        }
+
+        // --- NAVEGACIÓN DEL MENÚ DE MINIJUEGOS ---
+        document.getElementById("elegir-minar").addEventListener("click", () => {
+            if (gameOver) return;
+            iniciarMinar();
+            tocarSonido([523.25, 659.25], 0.07);
+            vibrar(15);
+        });
+
+        document.getElementById("elegir-construir").addEventListener("click", () => {
+            if (gameOver) return;
+            iniciarConstruir();
+            tocarSonido([523.25, 659.25], 0.07);
+            vibrar(15);
+        });
+
+        document.getElementById("elegir-cocinar").addEventListener("click", () => {
+            if (gameOver) return;
+            iniciarCocinar();
+            tocarSonido([523.25, 659.25], 0.07);
+            vibrar(15);
+        });
+
+        document.getElementById("btn-cerrar-menu").addEventListener("click", () => {
+            if (gameOver) return;
+            cambiarVista(vistaPrincipal, "Hungrity", "principal");
+            guardarProgreso();
+            tocarSonido([440, 330], 0.06);
+            vibrar(12);
+        });
+
+        function gastarEnergiaOtraRonda(alTenerEnergia, spanMensaje) {
+            if (gameOver) return;
+            if (desmayado || energia < 15) {
+                tocarSonido([220, 180], 0.12);
+                vibrar([30, 20, 30]);
+                spanMensaje.textContent = "¡SIN ENERGÍA! DORMÍ";
+                return;
+            }
+            energia = Math.max(0, energia - 15);
+            actualizarBarrasUI();
+            if (energia === 0) {
+                desmayado = true;
+                emojiMascota.classList.add("desmayado");
+            }
+            alTenerEnergia();
+            guardarProgreso();
+            tocarSonido([440, 554.37, 659.25], 0.07);
+            vibrar(18);
+        }
+
+        btnNuevaRonda.addEventListener("click", () => gastarEnergiaOtraRonda(iniciarMinar, minaMensaje));
+        btnOtraObra.addEventListener("click", () => gastarEnergiaOtraRonda(iniciarConstruir, construirMensaje));
+        btnOtraReceta.addEventListener("click", () => gastarEnergiaOtraRonda(iniciarCocinar, cocinaMensaje));
+
+        document.getElementById("btn-salir-mina").addEventListener("click", () => {
+            if (gameOver) return;
+            cambiarVista(vistaMenuJuegos, "JUEGOS", "menu");
+            guardarProgreso();
+            tocarSonido([440, 330], 0.06);
+            vibrar(12);
+        });
+
+        document.getElementById("btn-salir-construir").addEventListener("click", () => {
+            if (gameOver) return;
+            cambiarVista(vistaMenuJuegos, "JUEGOS", "menu");
+            guardarProgreso();
+            tocarSonido([440, 330], 0.06);
+            vibrar(12);
+        });
+
+        document.getElementById("btn-salir-cocinar").addEventListener("click", () => {
+            if (gameOver) return;
+            cambiarVista(vistaMenuJuegos, "JUEGOS", "menu");
+            guardarProgreso();
+            tocarSonido([440, 330], 0.06);
+            vibrar(12);
+        });
+
+        // --- SINCRONIZAR RADIO BUTTONS DE ESTADO ---
+        document.querySelectorAll('input[name="estado"]').forEach(radio => {
+            radio.addEventListener("change", () => {
+                if (radio.checked) {
+                    estadoRadioId = radio.id;
+                    guardarProgreso();
+                }
+            });
+        });
+
+        // --- BOTONES FÍSICOS ---
+        document.querySelectorAll("#btn-alimentar label").forEach(btn => {
+            btn.addEventListener("click", e => {
+                if (gameOver) {
+                    e.preventDefault();
+                    tocarSonido([210, 165], 0.08);
+                    vibrar([30, 20, 30]);
+                    return;
+                }
+                const nuevoEstado = btn.getAttribute("for");
+                if (nuevoEstado) estadoRadioId = nuevoEstado;
+                actualizarBarrasUI();
+                comidaMensaje.textContent = "TRADEO ALDEANO";
+                renderizarTiendaComida();
+                cambiarVista(vistaComida, "TRADEO", "comida");
+                guardarProgreso();
+                tocarSonido([246.94, 220], 0.11);
+                vibrar(18);
+            });
+        });
+
+        document.querySelectorAll("#btn-jugar label").forEach(btn => {
+            btn.addEventListener("click", e => {
+                if (gameOver) {
+                    e.preventDefault();
+                    tocarSonido([210, 165], 0.08);
+                    vibrar([30, 20, 30]);
+                    return;
+                }
+                const nuevoEstado = btn.getAttribute("for");
+                if (nuevoEstado) estadoRadioId = nuevoEstado;
+                comida = 40;
+                energia = 40;
+                alegria = 100;
+                desmayado = false;
+                emojiMascota.classList.remove("desmayado");
+                actualizarBarrasUI();
+                cambiarVista(vistaMenuJuegos, "JUEGOS", "menu");
+                guardarProgreso();
+                tocarSonido([587.33, 783.99, 1046.50], 0.08);
+                vibrar(18);
+            });
+        });
+
+        document.querySelectorAll("#btn-dormir label").forEach(btn => {
+            btn.addEventListener("click", e => {
+                if (gameOver) {
+                    e.preventDefault();
+                    tocarSonido([210, 165], 0.08);
+                    vibrar([30, 20, 30]);
+                    return;
+                }
+                const nuevoEstado = btn.getAttribute("for");
+                if (nuevoEstado) estadoRadioId = nuevoEstado;
+                cambiarVista(vistaPrincipal, "Hungrity", "principal");
+                energia = 100;
+                desmayado = false;
+                emojiMascota.classList.remove("desmayado");
+                actualizarBarrasUI();
+                guardarProgreso();
+                tocarSonido([659.25, 440], 0.14);
+                vibrar(18);
+            });
+        });
+
+        // --- RESTAURAR PARTIDA GUARDADA AL RECARGAR ---
+        function cargarProgreso() {
+            let datos = null;
+            try {
+                const texto = localStorage.getItem(STORAGE_KEY);
+                if (texto) {
+                    datos = JSON.parse(texto);
+                }
+            } catch (err) {
+                datos = null;
+            }
+
+            if (!datos || typeof datos !== "object") {
+                actualizarBotonSonido();
+                actualizarBarrasUI();
+                actualizarEsmeraldasUI();
+                return;
+            }
+
+            comida = sanitizarNumero(datos.comida, 100, 0, 100);
+            energia = sanitizarNumero(datos.energia, 100, 0, 100);
+            alegria = sanitizarNumero(datos.alegria, 100, 0, 100);
+            esmeraldas = Math.floor(sanitizarNumero(datos.esmeraldas, 0, 0, Number.MAX_SAFE_INTEGER));
+            desmayado = Boolean(datos.desmayado) || energia === 0;
+            gameOver = Boolean(datos.gameOver) || comida <= 0;
+            if (typeof datos.sonidoActivo === "boolean") {
+                sonidoActivo = datos.sonidoActivo;
+            }
+
+            if (typeof datos.estadoRadioId === "string") {
+                const radioGuardado = document.getElementById(datos.estadoRadioId);
+                if (radioGuardado && radioGuardado.name === "estado") {
+                    estadoRadioId = datos.estadoRadioId;
+                    radioGuardado.checked = true;
+                }
+            }
+
+            if (desmayado) {
+                emojiMascota.classList.add("desmayado");
+            } else {
+                emojiMascota.classList.remove("desmayado");
+            }
+
+            if (datos.minar && typeof datos.minar === "object") {
+                golpesRestantes = Math.floor(sanitizarNumero(datos.minar.golpesRestantes, 6, 0, 6));
+                gananciaRonda = Math.floor(sanitizarNumero(datos.minar.gananciaRonda, 0, -1000, 1000));
+                minaExploto = Boolean(datos.minar.exploto);
+                minaPerdidaTnt = Math.floor(sanitizarNumero(datos.minar.perdidaTnt, 0, 0, 3));
+                minaUltimoTexto = typeof datos.minar.ultimoTexto === "string" ? datos.minar.ultimoTexto : "¡PICÁ UN BLOQUE!";
+                minaTablero = tableroMinaValido(datos.minar.tablero) ? datos.minar.tablero : [];
+            }
+
+            if (datos.construir && typeof datos.construir === "object") {
+                estructuraActualIdx = Math.floor(sanitizarNumero(datos.construir.estructuraActualIdx, 0, 0, estructurasMinecraft.length - 1));
+                pasoConstruccion = Math.floor(sanitizarNumero(datos.construir.pasoConstruccion, 0, 0, 4));
+                const nombreEsperado = estructurasMinecraft[estructuraActualIdx].capas[Math.min(pasoConstruccion, 3)].nombre;
+                construirUltimoTexto = typeof datos.construir.ultimoTexto === "string" ? datos.construir.ultimoTexto : "PONÉ " + nombreEsperado;
+            }
+
+            if (datos.cocinar && typeof datos.cocinar === "object") {
+                recetaActualIdx = Math.floor(sanitizarNumero(datos.cocinar.recetaActualIdx, 0, 0, recetasMinecraft.length - 1));
+                pasoCocina = Math.floor(sanitizarNumero(datos.cocinar.pasoCocina, 0, 0, 3));
+                const ingredienteEsperado = recetasMinecraft[recetaActualIdx].pasos[Math.min(pasoCocina, 2)].nombre;
+                cocinaUltimoTexto = typeof datos.cocinar.ultimoTexto === "string" ? datos.cocinar.ultimoTexto : "PONÉ " + ingredienteEsperado;
+            }
+
+            actualizarBotonSonido();
+            actualizarBarrasUI();
+            actualizarEsmeraldasUI();
+
+            if (gameOver || datos.vistaActual === "gameover") {
+                activarGameOver(true);
+            } else if (datos.vistaActual === "comida") {
+                comidaMensaje.textContent = "TRADEO ALDEANO";
+                renderizarTiendaComida();
+                cambiarVista(vistaComida, "TRADEO", "comida");
+            } else if (datos.vistaActual === "menu") {
+                cambiarVista(vistaMenuJuegos, "JUEGOS", "menu");
+            } else if (datos.vistaActual === "minar" && minaTablero.length === 9) {
+                renderizarMinar();
+            } else if (datos.vistaActual === "construir") {
+                renderizarConstruir();
+            } else if (datos.vistaActual === "cocinar") {
+                renderizarCocinar();
+            } else {
+                cambiarVista(vistaPrincipal, "Hungrity", "principal");
+            }
+        }
+
+        // Guardado extra justo antes de recargar o minimizar la app en el teléfono
+        window.addEventListener("beforeunload", guardarProgreso);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") {
+                guardarProgreso();
+            }
+        });
+
+        // Cada 3 segundos restan 3 puntos solo mientras la pantalla está activa
+        setInterval(() => {
+            if (gameOver || document.hidden) return;
+
+            comida -= 3;
+            energia -= 3;
+            alegria -= 3;
+
+            if (comida <= 0) {
+                activarGameOver(false);
+                return;
+            }
+
+            if (energia <= 0) {
+                energia = 0;
+                if (!desmayado) {
+                    desmayado = true;
+                    emojiMascota.classList.add("desmayado");
+                    tocarSonido([330, 261.63, 196], 0.15);
+                    vibrar([60, 40, 60]);
+                }
+            }
+
+            if (alegria <= 0) {
+                alegria = 0;
+            }
+
+            actualizarBarrasUI();
+            guardarProgreso();
+        }, 3000);
+
+        // Cargamos el progreso guardado al iniciar la página
+        cargarProgreso();
+    </script>
+
+</body>
+</html>
